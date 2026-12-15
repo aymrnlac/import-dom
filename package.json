@@ -1,0 +1,29 @@
+{
+  "name": "import-dom",
+  "version": "0.1.0",
+  "description": "Exact single-cut dependency and import savings via Cooper-Harvey-Kennedy dominator trees.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "bin": {
+    "import-dom": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/dominator.ts",
+    "./lockfile": "./src/lockfile.ts",
+    "./imports": "./src/imports.ts"
+  },
+  "scripts": {
+    "test": "node --test test/import-dom.test.ts"
+  },
+  "keywords": [
+    "dominator-tree",
+    "dependencies",
+    "package-lock",
+    "imports",
+    "bundle-analysis",
+    "graph-theory"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "name": "acme-dashboard",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "acme-dashboard",
+      "version": "1.0.0",
+      "dependencies": {
+        "pdf-exporter": "^2.1.0",
+        "http-client": "^3.0.0",
+        "legacy-auth": "^1.2.0",
+        "graph-a": "^1.0.0"
+      }
+    },
+    "node_modules/pdf-exporter": {
+      "version": "2.1.0",
+      "dependencies": {
+        "font-kit": "^1.5.0",
+        "zlib-codec": "^0.9.0",
+        "shared-utils": "^1.4.0"
+      }
+    },
+    "node_modules/font-kit": {
+      "version": "1.5.0",
+      "dependencies": {
+        "cmap-tables": "^1.0.2",
+        "glyph-parser": "^2.0.1"
+      }
+    },
+    "node_modules/cmap-tables": {
+      "version": "1.0.2"
+    },
+    "node_modules/glyph-parser": {
+      "version": "2.0.1",
+      "dependencies": {
+        "cmap-tables": "^1.0.2"
+      }
+    },
+    "node_modules/zlib-codec": {
+      "version": "0.9.0",
+      "dependencies": {
+        "deflate-pure": "^1.1.0"
+      }
+    },
+    "node_modules/deflate-pure": {
+      "version": "1.1.0"
+    },
+    "node_modules/http-client": {
+      "version": "3.0.0",
+      "dependencies": {
+        "shared-utils": "^1.4.0",
+        "ms": "^2.1.3"
+      }
+    },
+    "node_modules/shared-utils": {
+      "version": "1.4.0",
+      "dependencies": {
+        "tiny-hash": "^1.0.0"
+      }
+    },
+    "node_modules/tiny-hash": {
+      "version": "1.0.0"
+    },
+    "node_modules/ms": {
+      "version": "2.1.3"
+    },
+    "node_modules/legacy-auth": {
+      "version": "1.2.0",
+      "dependencies": {
+        "ms": "^1.0.0",
+        "token-sign": "^0.4.0"
+      }
+    },
+    "node_modules/legacy-auth/node_modules/ms": {
+      "version": "1.0.0"
+    },
+    "node_modules/token-sign": {
+      "version": "0.4.0"
+    },
+    "node_modules/graph-a": {
+      "version": "1.0.0",
+      "dependencies": {
+        "graph-b": "^1.0.0"
+      }
+    },
+    "node_modules/graph-b": {
+      "version": "1.0.0",
+      "dependencies": {
+        "graph-a": "^1.0.0"
+      }
+    }
+  }
+}

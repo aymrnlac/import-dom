@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run test suite
+        run: node --test test/import-dom.test.ts
+      - name: Smoke test CLI on examples
+        run: |
+          node src/cli.ts --lock examples/sample-lock.json --top 10
+          node src/cli.ts --entry examples/mini-app/main.ts --top 10
