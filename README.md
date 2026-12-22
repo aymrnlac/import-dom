@@ -1,20 +1,18 @@
 # import-dom
 
-Compute **exact single-cut dependency and module removal savings** using an iterative **Cooper-Harvey-Kennedy dominator tree**.
+Want to know how many npm packages you will actually delete if you remove one dependency from `package.json`?
 
-Zero dependencies. Runs natively on Node.js (`>=22.18.0`, verified on `v26.13.0`) with no `npm install` and no build step.
+Most dependency tools count every sub-package a library touches. That misleads you when two libraries share the same helper: if both `pdf-exporter` and `http-client` rely on `shared-utils`, removing `pdf-exporter` does **not** get rid of `shared-utils`.
 
-## Why Dominator Trees?
+`import-dom` finds the exact set of packages (or local files) that exist *only* because of one dependency. Cut that one line, and you know down to the exact package or kilobyte what actually disappears.
 
-Naive dependency analyzers sum everything *reachable* from a package or module. That overcounts shared dependencies in diamond graphs: if both `pdf-exporter` and `http-client` depend on `shared-utils`, removing `pdf-exporter` does **not** remove `shared-utils`.
+Zero external packages. Runs directly on Node.js (`>=22.18.0`) with no `npm install` and no compile step.
 
-A node `v` disappears when you cut `u` if and only if **every** path from the root to `v` passes through `u` — i.e., `u` **dominates** `v`. Rolling up weights across each node's subtree in the dominator tree (rooted at virtual `__ROOT__`) yields the exact single-cut savings in one pass over arbitrary directed graphs, including cycles, diamonds, and multiple roots.
+## Try it in 10 seconds
 
-## Quick Start
+Clone the repo and run either example straight with `node`:
 
-Requires Node.js `>=22.18.0` (native TypeScript type stripping enabled by default).
-
-### Analyze `package-lock.json` (v2 / v3)
+### 1. Check a `package-lock.json` file
 
 ```bash
 node src/cli.ts --lock examples/sample-lock.json --top 8
@@ -37,9 +35,9 @@ Rank | Package            | Exclusive Cut | Reachable | Share
 ... showing top 8 of 15 nodes (use --top N to see more)
 ```
 
-Notice `pdf-exporter@2.1.0` reaches 8 packages, but cutting it removes exactly **6** — `shared-utils@1.4.0` and `tiny-hash@1.0.0` remain pinned by `http-client@3.0.0`.
+Look at row 1: `pdf-exporter@2.1.0` touches 8 packages (`Reachable`), but deleting it actually removes **6** (`Exclusive Cut`). The other 2 stay behind because `http-client@3.0.0` still needs them.
 
-### Analyze Local JS/TS Import Graph with a CI Budget
+### 2. Check your own TypeScript or JavaScript files (with a size limit)
 
 ```bash
 node src/cli.ts --entry examples/mini-app/main.ts --budget-kb 5
@@ -66,45 +64,40 @@ BUDGET BREACH (exclusive size <= 5.00 KB): 3 node(s) exceeded limit:
   - vendor/heavy-buffer.ts: 5.79 KB
 ```
 
-## CLI Reference
+Here, removing `telemetry.ts` alone drops 6.38 KB (almost 90% of the app). Because `--budget-kb 5` was exceeded, the command exits with code `1` so you can catch bundle bloat in CI.
+
+## All CLI options
 
 ```text
 node src/cli.ts --lock <package-lock.json> [--top N] [--json] [--budget-exclusive-nodes N]
 node src/cli.ts --entry <entry.ts|js> [--top N] [--json] [--budget-kb N]
 ```
 
-| Flag | Description |
-| :--- | :--- |
-| `--lock <file>` | Parse a `package-lock.json` v2/v3 `packages` dependency graph (weight = 1 per package). |
-| `--entry <file>` | Scan local `.ts`/`.tsx`/`.js`/`.mjs`/`.cjs` static imports with on-disk byte sizes. |
-| `--top <N>` | Limit displayed/JSON rows to top `N` nodes (default `15`). |
-| `--json` | Emit deterministic JSON report (`mode`, `summary`, `budget`, `nodes`). |
-| `--budget-exclusive-nodes <N>` | Exit `1` if any node's `exclusiveCount` exceeds `N`. |
-| `--budget-kb <N>` | (`--entry` only) Exit `1` if any module's `exclusiveWeight` exceeds `N * 1024` bytes. |
+- `--lock <file>`: inspects an npm `package-lock.json` (v2 or v3).
+- `--entry <file>`: follows local `.ts`, `.tsx`, `.js`, `.mjs`, and `.cjs` imports starting from your entry file.
+- `--top <N>`: how many rows to print (default `15`).
+- `--json`: prints JSON instead of the text table.
+- `--budget-exclusive-nodes <N>` / `--budget-kb <N>`: fail with exit code `1` if any single package or file owns too much weight.
 
-**Exit codes:** `0` clean, `1` budget breach, `2` CLI or input error.
+Exit codes: `0` clean, `1` budget exceeded, `2` bad arguments or unreadable file.
 
-## Architecture
+## How it works (for the curious)
 
-- [`src/dominator.ts`](src/dominator.ts) — Iterative Cooper-Harvey-Kennedy (2001) dominator tree from virtual `__ROOT__`; computes `immediateDominator`, `selfWeight`, `exclusiveWeight`/`exclusiveCount`, `reachableWeight`/`reachableCount`, and `dominatedNodes`.
-- [`src/lockfile.ts`](src/lockfile.ts) — `package-lock.json` v2/v3 parser supporting npm hoisting resolution, nested duplicate versions, and `link: true` workspace entries.
-- [`src/imports.ts`](src/imports.ts) — Comment-aware static scanner for local ESM `import`/`export ... from` and CJS `require("...")` edges with real byte sizes.
-- [`src/cli.ts`](src/cli.ts) — Pure-ASCII CLI reporter, JSON output, and CI budget enforcement.
+`import-dom` builds a *dominator tree* (the same Cooper-Harvey-Kennedy algorithm compilers use) from a virtual root node. A package `B` disappears when you delete `A` if and only if every path from your project to `B` goes through `A`. That handles shared dependencies, loops, and multiple entry roots in one fast pass.
 
-## Known Scope & Limits
+## Limits
 
-- **Static local imports only (`--entry`):** Traces static relative `import`, `export ... from`, side-effect `import "./x"`, and `require("./x")` statements. Type-only imports (`import type` / `export type`), bare package specifiers, and dynamic `import(expr)` calls are intentionally excluded.
-- **Lockfiles (`--lock`):** Supports npm `lockfileVersion` 2 and 3 (`packages` map). Legacy `lockfileVersion` 1 is rejected with exit code `2`.
-- **Erasable TypeScript:** Source uses strictly erasable TypeScript syntax (`import type`, explicit `.ts` extensions, no `enum` or parameter properties) so Node executes `.ts` directly without compilation.
+- In `--entry` mode, it reads static local imports (`import`, `export ... from`, `require("./...")`). Type-only imports, third-party npm names, and dynamic `import(variable)` expressions are skipped on purpose.
+- In `--lock` mode, npm `lockfileVersion` 2 and 3 are supported; legacy v1 lockfiles exit with code `2`.
 
-## Testing
+## Running the tests
 
 ```bash
 node --test test/import-dom.test.ts
 ```
 
-The test suite (17 tests) includes a **brute-force BFS-after-deletion oracle** that verifies `dominatedNodes(u)`, `exclusiveCount(u)`, and `exclusiveWeight(u)` match exact `Reachable(G) \ Reachable(G \ {u})` across linear chains, diamonds, cycles, irreducible control-flow graphs, multi-root graphs, both example fixtures, and **60 seeded random directed graphs**.
+The 17 tests include a brute-force checker that literally deletes each node one by one across diamonds, cycles, and 60 random graphs to confirm the dominator tree matches 100% of the time.
 
 ## License
 
-MIT — Copyright (c) 2026 aymrnlac
+MIT. Copyright (c) 2026 aymrnlac.
