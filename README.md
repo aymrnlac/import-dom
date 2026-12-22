@@ -8,6 +8,12 @@ Most dependency tools count every sub-package a library touches. That misleads y
 
 Zero external packages. Runs directly on Node.js (`>=22.18.0`) with no `npm install` and no compile step.
 
+## Video walkthrough
+
+Watch the 48-second toolkit explainer (`import-dom` appears at `0:27`):
+
+https://github.com/user-attachments/assets/3174f9c0-a9b6-4846-af2a-9958787c93bb
+
 ## Try it in 10 seconds
 
 Clone the repo and run either example straight with `node`:
